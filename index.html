@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>說故事的朋友</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap');
+
+  :root{
+    --paper:#FFF6E5;
+    --paper-deep:#FFE9C2;
+    --ink:#3B2A1F;
+    --grape:#7C4DFF;
+    --grape-soft:#B79CFF;
+    --melon:#FF6B6B;
+    --leaf:#38C172;
+    --sky:#4CC9F0;
+    --sun:#FFC93C;
+    --shadow:rgba(59,42,31,.18);
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+
+  html,body{height:100%;margin:0;overflow:hidden;}
+
+  body{
+    font-family:'Baloo 2','Noto Sans TC','Microsoft JhengHei',sans-serif;
+    background:
+      radial-gradient(circle at 12% 18%, #FFD9E8 0 12%, transparent 12.5%),
+      radial-gradient(circle at 88% 22%, #CDEFFF 0 10%, transparent 10.5%),
+      radial-gradient(circle at 20% 88%, #D8FFE3 0 14%, transparent 14.5%),
+      radial-gradient(circle at 82% 80%, #FFF0B8 0 11%, transparent 11.5%),
+      var(--paper);
+    color:var(--ink);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    user-select:none;
+  }
+
+  #stage{
+    width:min(100vw,900px);
+    height:100dvh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    gap:14px;
+    position:relative;
+  }
+
+  /* ---- character window ---- */
+  #hero{
+    width:min(72vw,300px);
+    height:min(72vw,300px);
+    border-radius:50%;
+    background:linear-gradient(160deg,#fff,var(--paper-deep));
+    box-shadow:0 14px 0 var(--shadow), inset 0 0 0 6px #fff;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+    flex-shrink:0;
+    transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+  }
+  #hero.pop{transform:scale(1.06) rotate(-2deg);}
+  #hero svg,#hero img{width:100%;height:100%;object-fit:cover;display:block;}
+
+  /* ---- speech bubble ---- */
+  #bubble{
+    background:#fff;
+    border-radius:26px;
+    padding:16px 22px;
+    max-width:min(88vw,620px);
+    min-height:74px;
+    display:flex;align-items:center;justify-content:center;
+    text-align:center;
+    font-size:clamp(19px,4.6vw,25px);
+    font-weight:600;
+    line-height:1.6;
+    box-shadow:0 8px 0 var(--shadow);
+    overflow-y:auto;
+    max-height:34vh;
+  }
+  #bubble .hl{background:linear-gradient(transparent 62%, var(--sun) 62%);border-radius:4px;}
+
+  /* ---- the one big button ---- */
+  #mic{
+    width:min(38vw,150px);
+    height:min(38vw,150px);
+    border:none;
+    border-radius:50%;
+    background:radial-gradient(circle at 34% 30%, var(--grape-soft), var(--grape));
+    box-shadow:0 12px 0 #5A2FD6, 0 18px 26px rgba(124,77,255,.4);
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:transform .12s, box-shadow .12s, background .3s;
+    flex-shrink:0;
+  }
+  #mic:active{transform:translateY(8px);box-shadow:0 4px 0 #5A2FD6;}
+  #mic:disabled{background:#C9C1D6;box-shadow:0 12px 0 #A79EB8;cursor:default;}
+  #mic:focus-visible{outline:5px solid var(--sky);outline-offset:6px;}
+  #mic svg{width:46%;height:46%;fill:#fff;pointer-events:none;}
+
+  #mic.listening{
+    background:radial-gradient(circle at 34% 30%, #FF9F9F, var(--melon));
+    box-shadow:0 12px 0 #D64545, 0 0 0 0 rgba(255,107,107,.6);
+    animation:pulse 1.3s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 12px 0 #D64545, 0 0 0 0 rgba(255,107,107,.55);}
+    70%{box-shadow:0 12px 0 #D64545, 0 0 0 34px rgba(255,107,107,0);}
+    100%{box-shadow:0 12px 0 #D64545, 0 0 0 0 rgba(255,107,107,0);}
+  }
+
+  #mic.thinking{animation:spinwob 1.1s ease-in-out infinite;}
+  @keyframes spinwob{0%,100%{transform:rotate(-7deg);}50%{transform:rotate(7deg);}}
+
+  #hint{
+    font-size:clamp(15px,3.4vw,19px);
+    font-weight:600;
+    color:#8A7565;
+    height:24px;
+  }
+
+  /* ---- replay pill ---- */
+  #replay{
+    position:absolute;bottom:18px;right:18px;
+    border:none;border-radius:50%;
+    width:60px;height:60px;
+    background:#fff;
+    box-shadow:0 6px 0 var(--shadow);
+    cursor:pointer;
+    display:none;align-items:center;justify-content:center;
+    font-size:26px;
+  }
+  #replay:active{transform:translateY(4px);box-shadow:0 2px 0 var(--shadow);}
+  #replay.show{display:flex;}
+
+  /* ---- loading dots inside bubble ---- */
+  .dots{display:flex;gap:9px;}
+  .dots i{width:13px;height:13px;border-radius:50%;background:var(--grape-soft);animation:bounce .6s infinite alternate;}
+  .dots i:nth-child(2){animation-delay:.15s;background:var(--melon);}
+  .dots i:nth-child(3){animation-delay:.3s;background:var(--leaf);}
+  @keyframes bounce{to{transform:translateY(-11px);}}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important;}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hero"></div>
+  <div id="bubble">嗨！按下紫色圓圓，跟我說你想聽什麼故事～</div>
+  <button id="mic" aria-label="按住說話">
+    <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a1 1 0 0 1 2 0 7 7 0 0 1-6 6.93V21a1 1 0 0 1-2 0v-3.07A7 7 0 0 1 5 11a1 1 0 0 1 2 0 5 5 0 0 0 10 0z"/></svg>
+  </button>
+  <div id="hint">按一下，說話給我聽</div>
+  <button id="replay" aria-label="再聽一次">🔁</button>
+</div>
+
+<script>
+const hero   = document.getElementById('hero');
+const bubble = document.getElementById('bubble');
+const mic    = document.getElementById('mic');
+const hint   = document.getElementById('hint');
+const replay = document.getElementById('replay');
+
+let lastStory = '';
+let busy = false;
+
+/* ================= 1. SVG 角色繪製 =================
+   Claude 回傳角色參數 → 這裡即時畫成卡通角色。
+   要換成真的 AI 生圖，只需改寫 renderCharacter()。 */
+
+const PALETTE = {
+  奶油:'#FFE8C7', 粉紅:'#FFB3C6', 天藍:'#8ED8F8', 草綠:'#9BE39B',
+  陽光黃:'#FFD966', 薰衣草:'#C7B0F5', 橘子:'#FFB067', 雪白:'#FFFFFF',
+  可可:'#C98A5E', 薄荷:'#A8EBD5'
+};
+const pick = (name, fb) => PALETTE[name] || fb;
+
+function renderCharacter(c){
+  const body  = pick(c.bodyColor,'#FFD966');
+  const belly = pick(c.bellyColor,'#FFF6E5');
+  const cheek = '#FF9DB0';
+  const ears  = c.ears || 'round';
+  const acc   = c.accessory || 'none';
+
+  let earShapes = '';
+  if(ears==='round')
+    earShapes = `<circle cx="66" cy="62" r="20" fill="${body}"/><circle cx="134" cy="62" r="20" fill="${body}"/>`;
+  else if(ears==='long')
+    earShapes = `<ellipse cx="74" cy="42" rx="12" ry="34" fill="${body}"/><ellipse cx="126" cy="42" rx="12" ry="34" fill="${body}"/>`;
+  else if(ears==='pointy')
+    earShapes = `<path d="M62 78 L72 34 L96 66 Z" fill="${body}"/><path d="M138 78 L128 34 L104 66 Z" fill="${body}"/>`;
+
+  let accShape = '';
+  if(acc==='hat')
+    accShape = `<path d="M62 58 Q100 8 138 58 Z" fill="${pick(c.accentColor,'#FF6B6B')}"/><rect x="54" y="54" width="92" height="12" rx="6" fill="${pick(c.accentColor,'#FF6B6B')}"/>`;
+  else if(acc==='bow')
+    accShape = `<g transform="translate(134,52)"><path d="M0 0 L-18 -12 L-18 12 Z" fill="${pick(c.accentColor,'#FF6B6B')}"/><path d="M0 0 L18 -12 L18 12 Z" fill="${pick(c.accentColor,'#FF6B6B')}"/><circle r="6" fill="#fff"/></g>`;
+  else if(acc==='scarf')
+    accShape = `<rect x="70" y="140" width="60" height="16" rx="8" fill="${pick(c.accentColor,'#FF6B6B')}"/>`;
+  else if(acc==='star')
+    accShape = `<text x="100" y="46" font-size="30" text-anchor="middle">⭐</text>`;
+
+  return `
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="100" cy="100" r="100" fill="#FFF6E5"/>
+  <circle cx="46" cy="44" r="9" fill="#FFD966" opacity=".55"/>
+  <circle cx="160" cy="150" r="7" fill="#8ED8F8" opacity=".55"/>
+  ${earShapes}
+  <ellipse cx="100" cy="118" rx="52" ry="48" fill="${body}"/>
+  <ellipse cx="100" cy="130" rx="32" ry="30" fill="${belly}"/>
+  <circle cx="100" cy="94" r="44" fill="${body}"/>
+  <ellipse cx="84" cy="92" rx="8" ry="10" fill="#3B2A1F"/>
+  <ellipse cx="116" cy="92" rx="8" ry="10" fill="#3B2A1F"/>
+  <circle cx="87" cy="88" r="3" fill="#fff"/>
+  <circle cx="119" cy="88" r="3" fill="#fff"/>
+  <ellipse cx="70" cy="106" rx="9" ry="6" fill="${cheek}" opacity=".75"/>
+  <ellipse cx="130" cy="106" rx="9" ry="6" fill="${cheek}" opacity=".75"/>
+  <path d="M92 108 Q100 118 108 108" stroke="#3B2A1F" stroke-width="4" fill="none" stroke-linecap="round"/>
+  ${accShape}
+</svg>`;
+}
+
+/* ================= 2. 語音朗讀 ================= */
+let voice = null;
+function loadVoice(){
+  const vs = speechSynthesis.getVoices();
+  voice = vs.find(v=>v.lang==='zh-TW') || vs.find(v=>v.lang.startsWith('zh')) || null;
+}
+loadVoice();
+speechSynthesis.onvoiceschanged = loadVoice;
+
+function speak(text, done){
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='zh-TW'; u.rate=0.85; u.pitch=1.25;
+  if(voice) u.voice = voice;
+  u.onstart = ()=>hero.classList.add('pop');
+  u.onend   = ()=>{ hero.classList.remove('pop'); done && done(); };
+  speechSynthesis.speak(u);
+}
+
+/* ================= 3. Claude：故事 + 角色 ================= */
+const SYSTEM = `你是「說故事的朋友」，專門說故事給 3 到 5 歲的小朋友聽。
+
+故事規則：
+- 繁體中文，台灣用語
+- 100 到 150 個字，一定要有完整的開頭、中間、結尾
+- 短句子，每句不超過 15 個字
+- 用重複的句型（例如「走呀走，走呀走」）讓小朋友好記
+- 溫暖、正向、有一點點好笑
+- 結局一定要開心、安全，絕不出現恐怖、暴力、死亡、傷心的內容
+- 不要有旁白式的說明，直接說故事
+- 直接用故事文字開頭，不要「好的」「這是」這種前言
+
+角色規則：依故事主角設計外型參數。
+
+只回傳 JSON，不要 markdown 標記、不要任何其他文字：
+{
+  "story": "故事全文",
+  "character": {
+    "bodyColor": "從清單選一個",
+    "bellyColor": "從清單選一個",
+    "accentColor": "從清單選一個",
+    "ears": "round 或 long 或 pointy",
+    "accessory": "hat 或 bow 或 scarf 或 star 或 none"
+  }
+}
+顏色清單只能用：奶油、粉紅、天藍、草綠、陽光黃、薰衣草、橘子、雪白、可可、薄荷`;
+
+async function makeStory(request){
+  const res = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      model:'claude-sonnet-4-6',
+      max_tokens:1000,
+      system:SYSTEM,
+      messages:[{role:'user',content:`小朋友說：「${request}」\n請照這個想法說一個故事。`}]
+    })
+  });
+  const data = await res.json();
+  const raw = data.content.map(b=>b.text||'').join('');
+  const clean = raw.replace(/```json/g,'').replace(/```/g,'').trim();
+  return JSON.parse(clean);
+}
+
+/* ================= 4. 語音辨識 ================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+
+if(!SR){
+  bubble.textContent = '這個瀏覽器不能聽聲音，請用 Chrome 或 Edge 打開喔！';
+  mic.disabled = true;
+} else {
+  rec = new SR();
+  rec.lang='zh-TW'; rec.interimResults=false; rec.maxAlternatives=1;
+
+  rec.onresult = e => {
+    const said = e.results[0][0].transcript.trim();
+    if(said) handle(said);
+    else again();
+  };
+  rec.onerror = () => again();
+  rec.onend = () => {
+    if(!busy){ mic.classList.remove('listening'); mic.disabled=false; }
+  };
+}
+
+function again(){
+  busy=false;
+  mic.classList.remove('listening','thinking');
+  mic.disabled=false;
+  const msg='我沒聽清楚，再說一次好嗎？';
+  bubble.textContent = msg;
+  hint.textContent='按一下，再說一次';
+  speak(msg);
+}
+
+function startListen(){
+  if(busy || !rec) return;
+  speechSynthesis.cancel();
+  replay.classList.remove('show');
+  busy = true;
+  mic.disabled = true;
+  mic.classList.add('listening');
+  bubble.textContent = '我在聽…🎧';
+  hint.textContent = '說說看你想聽什麼';
+  try{ rec.start(); }catch(err){ again(); }
+}
+
+async function handle(said){
+  mic.classList.remove('listening');
+  mic.classList.add('thinking');
+  bubble.innerHTML = `<span class="hl">${said}</span>　好呀！我來想想…`;
+  hint.textContent = '想故事中…';
+
+  setTimeout(()=>{ bubble.innerHTML = '<div class="dots"><i></i><i></i><i></i></div>'; }, 1400);
+
+  try{
+    const out = await makeStory(said);
+    hero.innerHTML = renderCharacter(out.character || {});
+    lastStory = out.story;
+    bubble.textContent = out.story;
+    hint.textContent = '';
+    mic.classList.remove('thinking');
+    speak(out.story, ()=>{
+      busy=false;
+      mic.disabled=false;
+      replay.classList.add('show');
+      hint.textContent='想聽別的？按一下紫色圓圓';
+    });
+  }catch(err){
+    console.error(err);
+    mic.classList.remove('thinking');
+    const msg='故事跑掉了，我們再試一次好嗎？';
+    bubble.textContent = msg;
+    hint.textContent='按一下再試';
+    busy=false; mic.disabled=false;
+    speak(msg);
+  }
+}
+
+/* ================= 5. 綁定 ================= */
+mic.addEventListener('click', startListen);
+replay.addEventListener('click', ()=>{ if(lastStory && !busy) speak(lastStory); });
+
+// 開場角色
+hero.innerHTML = renderCharacter({bodyColor:'陽光黃', bellyColor:'奶油', accentColor:'粉紅', ears:'round', accessory:'star'});
+</script>
+</body>
+</html>
